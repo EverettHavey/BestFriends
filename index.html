@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Who is your Sensei?</title>
+    <style>
+        /* --- MOBILE-FIRST CSS --- */
+        :root {
+            --primary: #2d3436;
+            --accent: #d63031;
+            --bg: #dfe6e9;
+        }
 
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        h1 { color: var(--primary); font-size: 1.5rem; }
+        
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        #progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: 0.4s;
+        }
+
+        .question-box h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #444;
+        }
+
+        .options-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            background: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            -webkit-tap-highlight-color: transparent; /* Better mobile feel */
+        }
+
+        .option-btn:active, .option-btn.selected {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .hidden { display: none; }
+
+        /* Result Image Styling */
+        .result-img {
+            width: 100%;
+            max-width: 250px;
+            height: auto;
+            border-radius: 15px;
+            margin: 15px 0;
+            border: 4px solid var(--accent);
+        }
+
+        .restart-btn {
+            margin-top: 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 400px) {
+            h1 { font-size: 1.2rem; }
+            .option-btn { padding: 12px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="quiz-ui">
+        <h1 id="title">Find Your Sensei</h1>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        
+        <div id="game-content">
+            <div class="question-box">
+                <h2 id="question-text">Loading...</h2>
+                <div class="options-list" id="options-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container hidden" id="result-ui">
+        <h1>Your Sensei is...</h1>
+        <img id="res-img" src="" alt="Sensei" class="result-img">
+        <h2 id="res-name"></h2>
+        <p id="res-desc"></p>
+        <button class="restart-btn" onclick="location.reload()">Try Again</button>
+    </div>
+
+    <script>
+        // --- 15 QUESTIONS ---
+        const questions = [
+            { q: "What is your main goal in life?", opts: ["Strength", "Knowledge", "Peace", "Wealth", "Chaos"], scores: [0, 1, 2, 3, 4] },
+            { q: "How do you handle a mistake?", opts: ["Push harder", "Analyze it", "Meditate", "Pay to fix it", "Laugh it off"], scores: [0, 1, 2, 3, 4] },
+            { q: "Pick a training ground:", opts: ["Mountain Peak", "Old Library", "Zen Garden", "Private Gym", "Street Alley"], scores: [0, 1, 2, 3, 4] },
+            { q: "Favorite weapon?", opts: ["Fists", "Scrolls", "Staff", "Golden Blade", "Anything nearby"], scores: [0, 1, 2, 3, 4] },
+            { q: "Your best trait?", opts: ["Grit", "Intelligence", "Patience", "Confidence", "Unpredictability"], scores: [0, 1, 2, 3, 4] },
+            { q: "Morning routine?", opts: ["100 Pushups", "Reading News", "Tea Ceremony", "Checking Stocks", "Waking up late"], scores: [0, 1, 2, 3, 4] },
+            { q: "In a fight, you:", opts: ["Attack first", "Counter-attack", "Deflect/Avoid", "Hire help", "Use tricks"], scores: [0, 1, 2, 3, 4] },
+            { q: "Pick a color:", opts: ["Crimson", "Deep Blue", "White", "Gold", "Purple"], scores: [0, 1, 2, 3, 4] },
+            { q: "Best way to relax?", opts: ["Sparring", "Chess", "Nature walk", "Fine dining", "Video games"], scores: [0, 1, 2, 3, 4] },
+            { q: "What scares you?", opts: ["Weakness", "Ignorance", "Noise", "Poverty", "Boredom"], scores: [0, 1, 2, 3, 4] },
+            { q: "Pick a food:", opts: ["Meat", "Sushi", "Rice", "Steak", "Ramen"], scores: [0, 1, 2, 3, 4] },
+            { q: "Your learning style?", opts: ["Hands-on", "Observation", "Mental Focus", "Resources", "Trial/Error"], scores: [0, 1, 2, 3, 4] },
+            { q: "Ideal student?", opts: ["Hard worker", "Deep thinker", "Respectful", "Ambitious", "Wild card"], scores: [0, 1, 2, 3, 4] },
+            { q: "Favorite element?", opts: ["Fire", "Water", "Air", "Metal", "Shadow"], scores: [0, 1, 2, 3, 4] },
+            { q: "The meaning of life?", opts: ["Power", "Truth", "Balance", "Luxury", "Fun"], scores: [0, 1, 2, 3, 4] }
+        ];
+
+        // --- 5+ SENSEI ARCHETYPES ---
+        const senseis = [
+            { name: "Sensei Wa (The Elite)", desc: "The master of all trades. Stern but fair, he expects excellence and will push you to your absolute limits.", img: "IMG_7592.jpg" },
+            { name: "The Scholar Master", desc: "He believes the mind is the sharpest blade. Expect lots of reading and tactical planning.", img: "https://via.placeholder.com/250?text=Scholar+Master" },
+            { name: "The Zen Hermit", desc: "A master of peace. He teaches you how to win by not fighting at all. Very calm vibes.", img: "https://via.placeholder.com/250?text=Zen+Hermit" },
+            { name: "The Luxury Grandmaster", desc: "He teaches you the art of high-class victory. Why walk when you can fly private?", img: "https://via.placeholder.com/250?text=Luxury+Master" },
+            { name: "The Rebel Mentor", desc: "Traditional rules? Forget them. This sensei teaches you how to survive using wit and street smarts.", img: "https://via.placeholder.com/250?text=Rebel+Sensei" }
+        ];
+
+        let currentQ = 0;
+        let tally = [0, 0, 0, 0, 0]; // One index for each Sensei
+
+        function init() {
+            const q = questions[currentQ];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-fill').style.width = `${(currentQ / questions.length) * 100}%`;
+            
+            const box = document.getElementById('options-box');
+            box.innerHTML = '';
+            
+            q.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.classList.add('option-btn');
+                btn.onclick = () => select(i);
+                box.appendChild(btn);
+            });
+        }
+
+        function select(index) {
+            tally[index]++;
+            currentQ++;
+            if (currentQ < questions.length) {
+                init();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-ui').classList.add('hidden');
+            const resUI = document.getElementById('result-ui');
+            resUI.classList.remove('hidden');
+
+            const winnerIndex = tally.indexOf(Math.max(...tally));
+            const winner = senseis[winnerIndex];
+
+            document.getElementById('res-name').innerText = winner.name;
+            document.getElementById('res-desc').innerText = winner.desc;
+            document.getElementById('res-img').src = winner.img;
+        }
+
+        init();
+    </script>
+</body>
+</html>
